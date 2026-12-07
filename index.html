@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>さんすう ステップアップ！</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* タブレット操作・誤操作防止・オフラインUDフォント設定 */
+    * {
+      box-sizing: border-box;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: "UD Digi Kyokasho N-R", "UD デジタル 教科書体 N-R", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic", "Meiryo", sans-serif;
+      background-color: #FFFDF7;
+      color: #1E293B;
+      overscroll-behavior: none;
+    }
+
+    /* ブロックのポップアニメーション */
+    @keyframes popIn {
+      0% { transform: scale(0.45); opacity: 0; }
+      70% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 10ができたときのキラキラ枠 */
+    @keyframes glowTen {
+      0%, 100% {
+        box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.55), 0 8px 20px rgba(245, 158, 11, 0.2);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.85), 0 10px 26px rgba(245, 158, 11, 0.4);
+      }
+    }
+    .ten-complete {
+      animation: glowTen 1.5s ease-in-out infinite;
+      border-color: #D97706 !important;
+      background-color: #FEFCE8 !important;
+    }
+
+    /* 不正解のやさしい揺れ */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      75% { transform: translateX(7px); }
+    }
+    .animate-shake {
+      animation: gentleShake 0.3s ease-in-out;
+    }
+
+    /* 花丸のスタンプ演出 */
+    @keyframes stampDrop {
+      0% { transform: scale(2.2) rotate(-18deg); opacity: 0; }
+      70% { transform: scale(0.92) rotate(4deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .animate-stamp {
+      animation: stampDrop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* タップ時の心地よい沈み込み */
+    .btn-3d {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px) scale(0.98);
+      box-shadow: none !important;
+    }
+
+    /* UDカラーを意識した見分けやすいブロック配色（青・オレンジ・緑・紫） */
+    .block-blue {
+      background: linear-gradient(145deg, #3B82F6, #1D4ED8);
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.45), 0 4px 0 #1E3A8A;
+    }
+    .block-orange {
+      background: linear-gradient(145deg, #FB923C, #EA580C);
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.45), 0 4px 0 #9A3412;
+    }
+    .block-green {
+      background: linear-gradient(145deg, #22C55E, #15803D);
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.45), 0 4px 0 #14532D;
+    }
+    .block-purple {
+      background: linear-gradient(145deg, #A855F7, #7E22CE);
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.45), 0 4px 0 #581C87;
+    }
+    /* Step2: 半透明カバー（かくす状態） */
+    .block-covered {
+      background: repeating-linear-gradient(
+        45deg,
+        #E2E8F0,
+        #E2E8F0 8px,
+        #CBD5E1 8px,
+        #CBD5E1 16px
+      );
+      border: 3px dashed #64748B;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.12);
+      opacity: 0.72;
+      transform: scale(0.92);
+    }
+
+    /* テンフレームのセル */
+    .tf-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .tf-empty-highlight {
+      border: 3px dashed #F59E0B;
+      background-color: #FFFBEB;
+    }
+    .tf-empty {
+      border: 2.5px dashed #CBD5E1;
+      background-color: #F8FAFC;
+    }
+  </style>
+</head>
+<body class="min-h-screen md:h-screen flex flex-col md:overflow-hidden">
+
+  <!-- 上部ナビゲーションバー（タブレットで押しやすい大きなボタン） -->
+  <header class="bg-white border-b-2 border-amber-200 shrink-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
+      <!-- ホームボタン / ロゴ -->
+      <button onclick="goHome()" class="min-h-[52px] px-2 flex items-center gap-2.5 text-left rounded-2xl hover:bg-amber-50 active:scale-95 transition">
+        <span class="w-11 h-11 rounded-2xl bg-amber-400 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- インラインSVG スター -->
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+          </svg>
+        </span>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-800 leading-tight">さんすう ステップアップ！</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-bold hidden sm:block">タブレットで まなぶ たしざん・くりあがり</p>
+        </div>
+      </button>
+
+      <!-- ステップ切替タブ（タブレット横画面ではヘッダー中央にゆったり表示） -->
+      <nav id="stepQuickNav" class="hidden lg:flex items-center gap-2">
+        <button onclick="startStep(1)" data-nav-step="1" class="step-nav-btn min-h-[48px] px-3.5 rounded-2xl text-sm font-extrabold transition">① 5のかたまり</button>
+        <button onclick="startStep(2)" data-nav-step="2" class="step-nav-btn min-h-[48px] px-3.5 rounded-2xl text-sm font-extrabold transition">② かずをわける</button>
+        <button onclick="startStep(3)" data-nav-step="3" class="step-nav-btn min-h-[48px] px-3.5 rounded-2xl text-sm font-extrabold transition">③ あわせて10</button>
+        <button onclick="startStep(4)" data-nav-step="4" class="step-nav-btn min-h-[48px] px-3.5 rounded-2xl text-sm font-extrabold transition">④ 10といくつ</button>
+        <button onclick="startStep(5)" data-nav-step="5" class="step-nav-btn min-h-[48px] px-3.5 rounded-2xl text-sm font-extrabold transition">⑤ くりあがり</button>
+      </nav>
+
+      <!-- 右側コントロール（大きなタッチターゲット） -->
+      <div class="flex items-center gap-2">
+        <!-- 指導者向けヒントボタン（誤タップ防止のため少し離れた位置＆明確なラベル） -->
+        <button id="teacherHintNavBtn" onclick="openTeacherModal()"
+          class="hidden min-h-[52px] px-3 sm:px-4 rounded-2xl bg-sky-100 hover:bg-sky-200 border-2 border-sky-300 text-sky-900 font-extrabold text-xs sm:text-sm items-center gap-1.5 transition">
+          <svg class="w-5 h-5 text-sky-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+          </svg>
+          <span>せんせい・おうちの人へ</span>
+        </button>
+
+        <button id="homeNavBtn" onclick="goHome()"
+          class="hidden min-h-[52px] px-3.5 sm:px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-800 font-extrabold text-xs sm:text-sm items-center gap-1.5 transition">
+          <svg class="w-5 h-5 text-slate-600 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+          </svg>
+          <span>ホーム</span>
+        </button>
+
+        <!-- おと ON/OFF 切替ボタン -->
+        <button id="soundToggleBtn" onclick="toggleSound()" aria-label="おとの オン オフ"
+          class="min-h-[52px] px-3.5 sm:px-4 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-900 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 transition">
+          <span id="soundIcon" class="w-5 h-5 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+            </svg>
+          </span>
+          <span id="soundLabel">おと ON</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 中画面（iPad縦画面など）用ステップ切替バー -->
+    <nav id="stepSubNav" class="hidden lg:hidden bg-amber-50/90 border-t border-amber-200 overflow-x-auto">
+      <div class="max-w-7xl mx-auto px-3 py-2 flex items-center justify-start sm:justify-center gap-2 min-w-max">
+        <button onclick="startStep(1)" data-nav-step="1" class="step-nav-btn min-h-[48px] px-3.5 rounded-2xl text-sm font-extrabold transition">① 5のかたまり</button>
+        <button onclick="startStep(2)" data-nav-step="2" class="step-nav-btn min-h-[48px] px-3.5 rounded-2xl text-sm font-extrabold transition">② かずをわける</button>
+        <button onclick="startStep(3)" data-nav-step="3" class="step-nav-btn min-h-[48px] px-3.5 rounded-2xl text-sm font-extrabold transition">③ あわせて10</button>
+        <button onclick="startStep(4)" data-nav-step="4" class="step-nav-btn min-h-[48px] px-3.5 rounded-2xl text-sm font-extrabold transition">④ 10といくつ</button>
+        <button onclick="startStep(5)" data-nav-step="5" class="step-nav-btn min-h-[48px] px-3.5 rounded-2xl text-sm font-extrabold transition">⑤ くりあがり</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- メインコンテンツ（タブレット横画面で1画面に収まるフレックス領域） -->
+  <main id="appContainer" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-4 flex flex-col md:overflow-hidden">
+    <!-- JSで動的に描画 -->
+  </main>
+
+  <!-- 指導者向け「声かけヒント」モーダルウィンドウ -->
+  <div id="teacherModal" onclick="closeTeacherModalOnBg(event)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border-4 border-sky-300 relative animate-pop">
+      <div class="flex items-center justify-between gap-3 pb-3 mb-4 border-b-2 border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <span class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+            </svg>
+          </span>
+          <div>
+            <span class="text-xs font-extrabold text-sky-600 block">せんせい・おうちの人へ</span>
+            <h3 id="teacherModalTitle" class="text-lg sm:text-xl font-extrabold text-slate-800">声かけのポイント</h3>
+          </div>
+        </div>
+        <button onclick="closeTeacherModal()" class="min-w-[56px] min-h-[56px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-lg flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+      <div id="teacherModalBody" class="space-y-3 text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
+        <!-- JSで動的挿入 -->
+      </div>
+      <div class="mt-6 text-right">
+        <button onclick="closeTeacherModal()" class="btn-3d min-h-[56px] px-7 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-base shadow-[0_4px_0_#0369A1]">
+          とじる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ステージクリアモーダル（5問達成時） -->
+  <div id="clearModal" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border-4 border-amber-300 relative overflow-hidden">
+      <div class="animate-stamp inline-block mb-3">
+        <!-- 花丸SVG -->
+        <svg viewBox="0 0 120 120" class="w-28 h-28 mx-auto drop-shadow">
+          <circle cx="60" cy="60" r="46" fill="#FEF3C7" stroke="#EF4444" stroke-width="5" stroke-dasharray="6 4"/>
+          <path d="M60 12 C72 2, 88 14, 82 28 C98 26, 108 42, 96 54 C110 64, 104 82, 88 82 C92 98, 76 108, 64 98 C56 112, 38 108, 38 92 C22 96, 12 80, 22 68 C8 58, 14 40, 30 40 C26 24, 42 14, 54 24 Z"
+                fill="none" stroke="#EF4444" stroke-width="4.5" stroke-linejoin="round"/>
+          <text x="60" y="56" text-anchor="middle" fill="#DC2626" font-size="16" font-weight="800">よく</text>
+          <text x="60" y="76" text-anchor="middle" fill="#DC2626" font-size="15" font-weight="800">できました</text>
+        </svg>
+      </div>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-amber-600 mb-2">よく がんばりました！</h2>
+      <p id="clearModalText" class="text-slate-600 font-bold mb-6 text-base">5もん クリア！ スタンプを ゲットしたよ！</p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button onclick="replayCurrentStep()" class="btn-3d min-h-[60px] px-5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-base shadow-[0_4px_0_#CBD5E1]">
+          もういちど やる
+        </button>
+        <button id="nextStepBtn" onclick="goToNextStep()" class="btn-3d min-h-[60px] px-6 rounded-2xl bg-amber-400 hover:bg-amber-500 text-white font-extrabold text-base shadow-[0_4px_0_#D97706]">
+          つぎの ステップへ ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. Web Audio API やさしい効果音エンジン
+    // ==========================================
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function getCtx() {
+        if (!ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) ctx = new AudioContext();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
+        }
+        return ctx;
+      }
+
+      function playTone(freq, type = 'sine', duration = 0.14, volume = 0.18, delay = 0) {
+        if (!enabled) return;
+        const c = getCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      return {
+        isEnabled: () => enabled,
+        toggle: () => {
+          enabled = !enabled;
+          if (enabled) playTone(523.25, 'sine', 0.12, 0.15);
+          return enabled;
+        },
+        tap: () => playTone(440, 'triangle', 0.08, 0.14),
+        popBlock: () => {
+          playTone(523.25, 'sine', 0.09, 0.15, 0);
+          playTone(659.25, 'sine', 0.12, 0.15, 0.06);
+        },
+        tenComplete: () => {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            playTone(f, 'triangle', 0.22, 0.18, i * 0.07);
+          });
+        },
+        correct: () => {
+          playTone(659.25, 'sine', 0.14, 0.2, 0);
+          playTone(880, 'sine', 0.28, 0.22, 0.1);
+        },
+        wrong: () => {
+          playTone(260, 'sine', 0.15, 0.14, 0);
+          playTone(220, 'sine', 0.2, 0.14, 0.1);
+        },
+        clear: () => {
+          const notes = [523.25, 659.25, 783.99, 659.25, 1046.5];
+          const delays = [0, 0.1, 0.2, 0.32, 0.44];
+          notes.forEach((f, i) => playTone(f, 'triangle', 0.3, 0.2, delays[i]));
+        }
+      };
+    })();
+
+    function toggleSound() {
+      const on = SoundFX.toggle();
+      const iconEl = document.getElementById('soundIcon');
+      const labelEl = document.getElementById('soundLabel');
+      if (on) {
+        iconEl.innerHTML = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>`;
+        labelEl.textContent = 'おと ON';
+      } else {
+        iconEl.innerHTML = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>`;
+        labelEl.textContent = 'おと OFF';
+      }
+    }
+
+    // ==========================================
+    // 2. ステップ定義と指導者向けヒント
+    // ==========================================
+    const STEPS = [
+      {
+        id: 1,
+        title: 'ステップ 1',
+        name: '5のかたまり',
+        shortDesc: 'うえの 5こと したの ブロックを みて、パッと ごうけいを こたえよう！',
+        color: 'sky',
+        hintTitle: 'ステップ1：指導・声かけのポイント',
+        hints: [
+          '1から全部数え直しているお子さんには、「上の段が満タンだと5個だね。5、6、7…と続けて数えてみよう」と声をかけてみてください。',
+          '片手の指（5本）と同じイメージで「上段の5のかたまり」をパッと見分けられるようになると、計算の負担が大きく減ります。',
+          '慣れてきたら「数えずに『5と2で7』って言えるかな？」と促してみましょう。'
+        ]
+      },
+      {
+        id: 2,
+        title: 'ステップ 2',
+        name: 'かずの ぶんかい',
+        shortDesc: 'ブロックを タップして かくしながら、のこりの かずを こたえよう！',
+        color: 'emerald',
+        hintTitle: 'ステップ2：指導・声かけのポイント',
+        hints: [
+          '繰り上がりに入る前に「7は 3と 4に 分けられる」という数の分解感覚を育てます。',
+          '「3個タップして隠してみよう」と促し、半透明カバーがかかったブロックと残ったブロックを見比べてから答えを入力させてください。',
+          '慣れてきたら「隠す前に、いくつ残りそうかな？」と予想させてみるのも効果的です。'
+        ]
+      },
+      {
+        id: 3,
+        title: 'ステップ 3',
+        name: 'あわせて 10',
+        shortDesc: 'あいている マスを タップして 10の ペアを かんせいさせよう！',
+        color: 'amber',
+        hintTitle: 'ステップ3：指導・声かけのポイント',
+        hints: [
+          '繰り上がりの足し算で最も重要な「10の補数（8と2、7と3など）」を反射的に言えるようにする練習です。',
+          '空いているマス（？の枠）をタップするとブロックが入ります。「あと何個入れたら10になるかな？」と聞きながら操作させてみてください。',
+          '慣れてきたら「テンフレームを かくす」をオンにして、頭の中でペアを思い浮かべるチャレンジをしてみましょう。'
+        ]
+      },
+      {
+        id: 4,
+        title: 'ステップ 4',
+        name: '10と いくつ',
+        shortDesc: '10の まとまりと バラを みて、かぞえずに パッと こたえよう！',
+        color: 'purple',
+        hintTitle: 'ステップ4：指導・声かけのポイント',
+        hints: [
+          '「10と 4で 14」を1から数えずに即答できる状態を目指します。',
+          '左側の満タンの枠を指さして「ここはもう10だね。10と4で…？」とテンポよく声をかけてみてください。',
+          'この感覚が身につくと、次のステップ5で「10を作って、残りを足す」流れがとてもスムーズになります。'
+        ]
+      },
+      {
+        id: 5,
+        title: 'ステップ 5',
+        name: 'おひっこしで くりあがり',
+        shortDesc: 'したの ブロックを タップして うえへ おひっこし！ 10を つくって たしざんしよう！',
+        color: 'rose',
+        hintTitle: 'ステップ5：指導・声かけのポイント',
+        hints: [
+          'いきなり暗算させず、まずは下の枠のブロックをタップして上の枠へ「おひっこし」させ、10が満タンになる動きを体験させます。',
+          '「上の8を10にするには、下から何個おひっこしすればいいかな？」と問いかけてみてください。',
+          '「さくらんぼ図を みる」スイッチをオンにすると、ブロックの動きと紙の計算（さくらんぼ計算）のつながりが一目でわかります。'
+        ]
+      }
+    ];
+
+    // ==========================================
+    // 3. アプリケーション状態管理
+    // ==========================================
+    const TOTAL_QUESTIONS = 5;
+
+    const state = {
+      screen: 'home', // 'home' | 'step'
+      currentStep: 1,
+      questionIndex: 0,
+      clearedSteps: JSON.parse(localStorage.getItem('math_stepup_cleared') || '[]'),
+      isTransitioning: false,
+      feedback: null, // { type: 'correct'|'wrong', text: '' }
+      inputBuffer: '', // テンキー入力中の文字列（最大2桁）
+
+      // 問題データ
+      problem: null,
+      // Step 2: 隠したブロックのインデックス配列
+      s2HiddenIndices: [],
+      // Step 3: 空きマスをタップして入れたブロック数 & 隠すモード
+      s3AddedCount: 0,
+      s3HideFrame: false,
+      s3Combo: 0,
+      // Step 5: おひっこしした個数 & さくらんぼ図表示トグル
+      s5MovedCount: 0,
+      s5ShowSakuranbo: false
+    };
+
+    function saveClearedStep(stepId) {
+      if (!state.clearedSteps.includes(stepId)) {
+        state.clearedSteps.push(stepId);
+        localStorage.setItem('math_stepup_cleared', JSON.stringify(state.clearedSteps));
+      }
+    }
+
+    // ==========================================
+    // 4. 問題生成ロジック
+    // ==========================================
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generateProblem(stepId) {
+      state.feedback = null;
+      state.isTransitioning = false;
+      state.inputBuffer = '';
+
+      if (stepId === 1) {
+        // ステップ1：「5のかたまり」上段5個＋下段1〜5個（合計6〜10）
+        const extra = randInt(1, 5);
+        return { top: 5, bottom: extra, answer: 5 + extra };
+      }
+
+      if (stepId === 2) {
+        // ステップ2：「数の分解」例：7は 3 と [ ? ]
+        const total = randInt(5, 10);
+        const partA = randInt(1, total - 1);
+        state.s2HiddenIndices = [];
+        return { total, partA, answer: total - partA };
+      }
+
+      if (stepId === 3) {
+        // ステップ3：「あわせて10」例：8と [ ? ] で 10
+        const a = randInt(1, 9);
+        state.s3AddedCount = 0;
+        return { a, answer: 10 - a };
+      }
+
+      if (stepId === 4) {
+        // ステップ4：「10といくつ」例：10 と 4 で [ ? ]
+        const b = randInt(1, 9);
+        return { a: 10, b, answer: 10 + b };
+      }
+
+      if (stepId === 5) {
+        // ステップ5：「おひっこしで繰り上がり」例：8 ＋ 5
+        const pairs = [
+          [9, 2], [9, 3], [9, 4], [9, 5], [9, 6], [9, 7], [9, 8],
+          [8, 3], [8, 4], [8, 5], [8, 6], [8, 7],
+          [7, 4], [7, 5], [7, 6],
+          [6, 5], [6, 6]
+        ];
+        const [a, b] = pairs[randInt(0, pairs.length - 1)];
+        state.s5MovedCount = 0;
+        return { a, b, need: 10 - a, remain: b - (10 - a), answer: a + b };
+      }
+    }
+
+    // ==========================================
+    // 5. ナビゲーション＆モーダル制御
+    // ==========================================
+    function goHome() {
+      SoundFX.tap();
+      state.screen = 'home';
+      document.getElementById('homeNavBtn').classList.add('hidden');
+      document.getElementById('homeNavBtn').classList.remove('flex');
+      document.getElementById('teacherHintNavBtn').classList.add('hidden');
+      document.getElementById('teacherHintNavBtn').classList.remove('flex');
+      document.getElementById('stepQuickNav').classList.add('hidden');
+      document.getElementById('stepQuickNav').classList.remove('lg:flex');
+      document.getElementById('stepSubNav').classList.add('hidden');
+      closeClearModal();
+      render();
+    }
+
+    function startStep(stepId) {
+      SoundFX.tap();
+      state.screen = 'step';
+      state.currentStep = stepId;
+      state.questionIndex = 0;
+      state.s3Combo = 0;
+      state.problem = generateProblem(stepId);
+
+      document.getElementById('homeNavBtn').classList.remove('hidden');
+      document.getElementById('homeNavBtn').classList.add('flex');
+      document.getElementById('teacherHintNavBtn').classList.remove('hidden');
+      document.getElementById('teacherHintNavBtn').classList.add('flex');
+      document.getElementById('stepQuickNav').classList.remove('hidden');
+      document.getElementById('stepQuickNav').classList.add('lg:flex');
+      document.getElementById('stepSubNav').classList.remove('hidden');
+
+      updateQuickNavHighlight();
+      closeClearModal();
+      render();
+    }
+
+    function updateQuickNavHighlight() {
+      document.querySelectorAll('.step-nav-btn').forEach(btn => {
+        const id = Number(btn.dataset.navStep);
+        if (id === state.currentStep) {
+          btn.className = 'step-nav-btn min-h-[48px] px-3.5 rounded-2xl text-sm font-extrabold bg-amber-400 text-white shadow-[0_3px_0_#D97706] transition';
+        } else {
+          btn.className = 'step-nav-btn min-h-[48px] px-3.5 rounded-2xl text-sm font-extrabold bg-slate-100 text-slate-700 hover:bg-amber-100 transition';
+        }
+      });
+    }
+
+    function openTeacherModal() {
+      SoundFX.tap();
+      const stepInfo = STEPS.find(s => s.id === state.currentStep);
+      document.getElementById('teacherModalTitle').textContent = stepInfo.hintTitle;
+      document.getElementById('teacherModalBody').innerHTML = `
+        <ul class="list-disc pl-5 space-y-2.5">
+          ${stepInfo.hints.map(h => `<li>${h}</li>`).join('')}
+        </ul>
+      `;
+      const modal = document.getElementById('teacherModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTeacherModal() {
+      SoundFX.tap();
+      const modal = document.getElementById('teacherModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function closeTeacherModalOnBg(e) {
+      if (e.target.id === 'teacherModal') closeTeacherModal();
+    }
+
+    function nextQuestionOrClear() {
+      if (state.questionIndex + 1 >= TOTAL_QUESTIONS) {
+        saveClearedStep(state.currentStep);
+        SoundFX.clear();
+        showClearModal();
+      } else {
+        state.questionIndex++;
+        state.problem = generateProblem(state.currentStep);
+        render();
+      }
+    }
+
+    function showClearModal() {
+      const modal = document.getElementById('clearModal');
+      const nextBtn = document.getElementById('nextStepBtn');
+      const text = document.getElementById('clearModalText');
+
+      if (state.currentStep < 5) {
+        text.textContent = `ステップ ${state.currentStep} の 5もん クリア！ スタンプを ゲットしたよ！`;
+        nextBtn.textContent = `ステップ ${state.currentStep + 1} へ すすむ ➔`;
+      } else {
+        text.textContent = 'ぜんぶの ステップを クリアしたよ！ くりあがり マスターだね！';
+        nextBtn.textContent = 'ホームへ もどる';
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeClearModal() {
+      const modal = document.getElementById('clearModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function replayCurrentStep() {
+      startStep(state.currentStep);
+    }
+
+    function goToNextStep() {
+      if (state.currentStep < 5) {
+        startStep(state.currentStep + 1);
+      } else {
+        goHome();
+      }
+    }
+
+    // ==========================================
+    // 6. テンキー入力＆答え合わせロジック
+    // ==========================================
+    function pressKeypad(digit) {
+      if (state.isTransitioning) return;
+      SoundFX.tap();
+      state.feedback = null;
+
+      // 最大2桁まで入力可能（先頭の不要な0は置き換え）
+      if (state.inputBuffer === '0') {
+        state.inputBuffer = String(digit);
+      } else if (state.inputBuffer.length < 2) {
+        state.inputBuffer += String(digit);
+      } else {
+        // すでに2桁入っている場合は新しい1桁にリセットしてストレスなく打ち直せるようにする
+        state.inputBuffer = String(digit);
+      }
+      render();
+    }
+
+    function clearKeypad() {
+      if (state.isTransitioning) return;
+      SoundFX.tap();
+      state.feedback = null;
+      state.inputBuffer = '';
+      render();
+    }
+
+    function checkKeypadAnswer() {
+      if (state.isTransitioning) return;
+      if (state.inputBuffer === '') {
+        SoundFX.wrong();
+        state.feedback = { type: 'wrong', text: 'すうじボタンを おして こたえを いれてね！' };
+        render();
+        return;
+      }
+
+      const num = Number(state.inputBuffer);
+      const p = state.problem;
+
+      if (num === p.answer) {
+        state.isTransitioning = true;
+        SoundFX.correct();
+
+        if (state.currentStep === 3) {
+          state.s3Combo++;
+          state.s3AddedCount = p.answer; // 正解時に空きマスも自動で満タンにする
+          state.feedback = { type: 'correct', text: `せいかい！ ${p.a} と ${p.answer} で 10！` };
+        } else if (state.currentStep === 5) {
+          state.feedback = { type: 'correct', text: `だいせいかい！ 10 と ${p.remain} で ${p.answer}！` };
+        } else {
+          state.feedback = { type: 'correct', text: 'せいかい！ すごいね！' };
+        }
+        render();
+
+        setTimeout(() => {
+          nextQuestionOrClear();
+        }, 1100);
+      } else {
+        SoundFX.wrong();
+        if (state.currentStep === 3) state.s3Combo = 0;
+        state.feedback = { type: 'wrong', text: 'おしい！ もういちど ブロックを みてみよう' };
+        state.inputBuffer = '';
+        render();
+      }
+    }
+
+    // ==========================================
+    // 7. 各ステップ固有のインタラクション
+    // ==========================================
+    // Step 2: ブロックをタップして半透明カバーでかくす
+    function toggleStep2Block(idx) {
+      if (state.isTransitioning) return;
+      SoundFX.tap();
+      const pos = state.s2HiddenIndices.indexOf(idx);
+      if (pos >= 0) {
+        state.s2HiddenIndices.splice(pos, 1);
+      } else {
+        state.s2HiddenIndices.push(idx);
+      }
+      render();
+    }
+
+    // Step 3: テンフレームの空きマスをタップしてブロックを入れる/出す
+    function tapStep3EmptyCell(cellIndex) {
+      if (state.isTransitioning) return;
+      const a = state.problem.a;
+      if (cellIndex < a) return; // 最初から入っているブロックは固定
+
+      const filledLimit = a + state.s3AddedCount;
+      if (cellIndex >= filledLimit) {
+        // 空きマスをタップしたら1個入れる
+        state.s3AddedCount++;
+        if (a + state.s3AddedCount === 10) {
+          SoundFX.tenComplete();
+        } else {
+          SoundFX.popBlock();
+        }
+        // 入れた個数を自動で入力欄にも反映（確認して「けってい」を押すだけにもできる）
+        state.inputBuffer = String(state.s3AddedCount);
+        state.feedback = null;
+      } else {
+        // 入れたブロックをタップしたら1個減らす
+        SoundFX.tap();
+        state.s3AddedCount = Math.max(0, state.s3AddedCount - 1);
+        state.inputBuffer = state.s3AddedCount > 0 ? String(state.s3AddedCount) : '';
+        state.feedback = null;
+      }
+      render();
+    }
+
+    function toggleStep3HideFrame() {
+      SoundFX.tap();
+      state.s3HideFrame = !state.s3HideFrame;
+      render();
+    }
+
+    // Step 5: 下のブロックをタップして上の空きマスへおひっこし
+    function moveBlockStep5() {
+      if (state.isTransitioning) return;
+      const p = state.problem;
+      if (state.s5MovedCount < p.need) {
+        state.s5MovedCount++;
+        if (state.s5MovedCount === p.need) {
+          SoundFX.tenComplete();
+        } else {
+          SoundFX.popBlock();
+        }
+        render();
+      }
+    }
+
+    function toggleStep5Sakuranbo() {
+      SoundFX.tap();
+      state.s5ShowSakuranbo = !state.s5ShowSakuranbo;
+      render();
+    }
+
+    // ==========================================
+    // 8. 画面レンダリング
+    // ==========================================
+    function render() {
+      const container = document.getElementById('appContainer');
+      if (state.screen === 'home') {
+        container.innerHTML = renderHome();
+      } else {
+        container.innerHTML = renderStepWorkspace();
+      }
+    }
+
+    // ステップ用インラインSVGアイコン
+    function getStepSvg(id) {
+      const icons = {
+        1: `<svg class="w-9 h-9 text-sky-600" viewBox="0 0 24 24" fill="currentColor"><path d="M18 8.5V4.5a1.5 1.5 0 00-3 0v3h-1V3.5a1.5 1.5 0 00-3 0v4h-1V4.5a1.5 1.5 0 00-3 0v5H6V6.5a1.5 1.5 0 00-3 0v8.5c0 3.87 3.13 7 7 7h3c3.31 0 6-2.69 6-6V8.5a1.5 1.5 0 00-1.5-1.5z"/></svg>`,
+        2: `<svg class="w-9 h-9 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>`,
+        3: `<svg class="w-9 h-9 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>`,
+        4: `<svg class="w-9 h-9 text-purple-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="12" y1="4" x2="12" y2="20"/></svg>`,
+        5: `<svg class="w-9 h-9 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7 11l5-5m0 0l5 5m-5-5v12"/></svg>`
+      };
+      return icons[id] || '';
+    }
+
+    // ホーム画面（タブレットで押しやすい大きなカード一覧）
+    function renderHome() {
+      const styleMap = {
+        sky: 'border-sky-300 bg-sky-50/80 hover:border-sky-500 shadow-[0_4px_0_#BAE6FD]',
+        emerald: 'border-emerald-300 bg-emerald-50/80 hover:border-emerald-500 shadow-[0_4px_0_#A7F3D0]',
+        amber: 'border-amber-300 bg-amber-50/80 hover:border-amber-500 shadow-[0_4px_0_#FDE68A]',
+        purple: 'border-purple-300 bg-purple-50/80 hover:border-purple-500 shadow-[0_4px_0_#E9D5FF]',
+        rose: 'border-rose-300 bg-rose-50/80 hover:border-rose-500 shadow-[0_4px_0_#FECDD3]'
+      };
+      const badgeMap = {
+        sky: 'bg-sky-600',
+        emerald: 'bg-emerald-600',
+        amber: 'bg-amber-600',
+        purple: 'bg-purple-600',
+        rose: 'bg-rose-600'
+      };
+
+      const cards = STEPS.map(s => {
+        const cleared = state.clearedSteps.includes(s.id);
+        return `
+          <button onclick="startStep(${s.id})"
+            class="btn-3d w-full min-h-[88px] text-left p-4 sm:p-5 rounded-3xl border-3 ${styleMap[s.color]} transition flex items-center gap-4">
+            <div class="w-16 h-16 rounded-2xl bg-white shadow-sm border border-slate-100 flex items-center justify-center shrink-0">
+              ${getStepSvg(s.id)}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <span class="px-3 py-0.5 rounded-full text-xs sm:text-sm font-extrabold text-white ${badgeMap[s.color]}">${s.title}</span>
+                ${cleared ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-red-100 text-red-700 border border-red-300">クリア！</span>' : ''}
+              </div>
+              <h3 class="text-lg sm:text-xl font-extrabold text-slate-800">${s.name}</h3>
+              <p class="text-xs sm:text-sm text-slate-600 font-bold mt-0.5">${s.shortDesc}</p>
+            </div>
+            <div class="w-11 h-11 rounded-full bg-white/80 flex items-center justify-center text-slate-500 font-extrabold text-xl shrink-0">
+              ➔
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="flex-1 flex flex-col justify-center max-w-5xl mx-auto w-full py-2 overflow-y-auto">
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-amber-200 shadow-sm text-center mb-4">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800">どの ステップから はじめる？</h2>
+            <p class="text-xs sm:text-sm text-slate-600 font-bold mt-1">1から じゅんばんに すすむと、くりあがりの たしざんが じょうずに なるよ！</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+            ${cards}
+          </div>
+        </div>
+      `;
+    }
+
+    // 学習画面（タブレット横画面で左：ブロック操作エリア／右：数式＆専用数字キーパッドの2カラム完結）
+    function renderStepWorkspace() {
+      const stepInfo = STEPS.find(s => s.id === state.currentStep);
+
+      // 進捗スター（5問）
+      const progressDots = Array.from({ length: TOTAL_QUESTIONS }, (_, i) => {
+        if (i < state.questionIndex) {
+          return `<span class="w-8 h-8 rounded-full bg-amber-400 text-white flex items-center justify-center text-sm font-extrabold shadow-xs">★</span>`;
+        } else if (i === state.questionIndex) {
+          return `<span class="w-8 h-8 rounded-full bg-white border-3 border-amber-400 text-amber-600 flex items-center justify-center text-sm font-extrabold">${i + 1}</span>`;
+        } else {
+          return `<span class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-sm font-bold">${i + 1}</span>`;
+        }
+      }).join('');
+
+      // 左カラム（テンフレーム・ブロック操作）と右カラム（数式表示）の内容を取得
+      let leftVisualHtml = '';
+      let rightFormulaHtml = '';
+
+      if (state.currentStep === 1) {
+        ({ leftVisualHtml, rightFormulaHtml } = buildStep1Parts());
+      } else if (state.currentStep === 2) {
+        ({ leftVisualHtml, rightFormulaHtml } = buildStep2Parts());
+      } else if (state.currentStep === 3) {
+        ({ leftVisualHtml, rightFormulaHtml } = buildStep3Parts());
+      } else if (state.currentStep === 4) {
+        ({ leftVisualHtml, rightFormulaHtml } = buildStep4Parts());
+      } else if (state.currentStep === 5) {
+        ({ leftVisualHtml, rightFormulaHtml } = buildStep5Parts());
+      }
+
+      // フィードバック表示
+      const feedbackHtml = state.feedback ? `
+        <div class="mt-2 px-3 py-2 rounded-2xl border-2 text-center font-extrabold text-sm sm:text-base ${
+          state.feedback.type === 'correct'
+            ? 'bg-emerald-100 border-emerald-400 text-emerald-900 animate-pop'
+            : 'bg-rose-100 border-rose-400 text-rose-800 animate-shake'
+        }">
+          ${state.feedback.text}
+        </div>
+      ` : '';
+
+      // ステップ5の未完了時はキーパッドを少し薄くして「まずおひっこししよう」と誘導
+      const keypadDisabled = (state.currentStep === 5 && state.s5MovedCount < state.problem.need);
+
+      return `
+        <!-- 上部ステータスバー（ステップ名と進捗） -->
+        <div class="flex items-center justify-between gap-2 mb-2.5 shrink-0">
+          <div class="flex items-center gap-2">
+            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-extrabold text-xs sm:text-sm">${stepInfo.title}</span>
+            <h2 class="text-base sm:text-xl font-extrabold text-slate-800">${stepInfo.name}</h2>
+          </div>
+          <div class="flex items-center gap-1.5" aria-label="しんちょく">
+            ${progressDots}
+          </div>
+        </div>
+
+        <!-- 2カラムメインエリア（横画面768px以上で左右分割・スクロール不要） -->
+        <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-3.5 sm:gap-5 min-h-0">
+          <!-- 左カラム：10マス枠（テンフレーム）とブロック操作エリア -->
+          <section class="md:col-span-7 bg-white rounded-3xl p-4 sm:p-5 border-2 border-amber-200 shadow-sm flex flex-col justify-center items-center min-h-0">
+            ${leftVisualHtml}
+          </section>
+
+          <!-- 右カラム：数式・問題表示 ＋ 大きな専用数字入力キーパッド -->
+          <section class="md:col-span-5 bg-white rounded-3xl p-4 sm:p-5 border-2 border-amber-200 shadow-sm flex flex-col justify-between min-h-0">
+            <div>
+              ${rightFormulaHtml}
+              ${feedbackHtml}
+            </div>
+
+            <!-- 専用数字入力パネル（0〜9 ＋ けす ＋ けってい） -->
+            <div class="mt-3 ${keypadDisabled ? 'opacity-45 pointer-events-none' : ''}">
+              ${renderDedicatedKeypad()}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // ------------------------------------------
+    // ステップ1：「5のかたまり」
+    // ------------------------------------------
+    function buildStep1Parts() {
+      const { top, bottom } = state.problem;
+
+      // 10マス枠（上段5個＝青・太枠強調、下段extra個＝オレンジ）
+      const cells = Array.from({ length: 10 }, (_, i) => {
+        if (i < top) {
+          return `
+            <div class="tf-cell bg-sky-50 border-2 border-sky-300 p-1.5">
+              <div class="w-full h-full rounded-xl block-blue"></div>
+            </div>
+          `;
+        } else if (i < 5 + bottom) {
+          return `
+            <div class="tf-cell bg-white border-2 border-orange-200 p-1.5">
+              <div class="w-full h-full rounded-xl block-orange animate-pop"></div>
+            </div>
+          `;
+        } else {
+          return `<div class="tf-cell tf-empty"></div>`;
+        }
+      }).join('');
+
+      const leftVisualHtml = `
+        <div class="w-full max-w-md">
+          <div class="flex items-center justify-between mb-2 px-1">
+            <span class="px-3 py-1 rounded-full bg-sky-600 text-white text-xs sm:text-sm font-extrabold">うえの だんは 5こ！</span>
+            <span class="px-3 py-1 rounded-full bg-orange-500 text-white text-xs sm:text-sm font-extrabold">したは ${bottom}こ</span>
+          </div>
+          <div class="p-3 sm:p-4 rounded-3xl border-4 border-sky-200 bg-slate-50">
+            <div class="grid grid-cols-5 gap-2 sm:gap-2.5">
+              ${cells}
+            </div>
+          </div>
+          <p class="text-center text-xs sm:text-sm font-extrabold text-slate-600 mt-3">
+            1から かぞえずに、「5 と ${bottom} で いくつ？」と かんがえてみよう！
+          </p>
+        </div>
+      `;
+
+      const rightFormulaHtml = `
+        <div class="text-center py-2">
+          <p class="text-xs sm:text-sm font-extrabold text-sky-700 mb-1">あわせて いくつ？</p>
+          <div class="text-4xl sm:text-5xl font-extrabold text-slate-800 tracking-wider flex items-center justify-center gap-2 sm:gap-3">
+            <span class="text-sky-600">5</span>
+            <span class="text-slate-400">＋</span>
+            <span class="text-orange-600">${bottom}</span>
+            <span class="text-slate-400">＝</span>
+            ${renderAnswerBox('sky')}
+          </div>
+        </div>
+      `;
+
+      return { leftVisualHtml, rightFormulaHtml };
+    }
+
+    // ------------------------------------------
+    // ステップ2：「数の分解（いくつといくつ）」
+    // ------------------------------------------
+    function buildStep2Parts() {
+      const { total, partA } = state.problem;
+      const hiddenCount = state.s2HiddenIndices.length;
+
+      // 10マス枠に total 個のブロックを配置し、タップで半透明カバーをかける
+      const cells = Array.from({ length: 10 }, (_, i) => {
+        if (i < total) {
+          const isCovered = state.s2HiddenIndices.includes(i);
+          return `
+            <button onclick="toggleStep2Block(${i})"
+              class="tf-cell p-1.5 cursor-pointer transition-transform active:scale-90 ${isCovered ? 'bg-slate-100 border-2 border-slate-300' : 'bg-white border-2 border-emerald-200'}">
+              <div class="w-full h-full rounded-xl flex items-center justify-center font-extrabold text-lg ${isCovered ? 'block-covered text-slate-600' : 'block-green text-white'}">
+                ${isCovered ? 'かくす' : ''}
+              </div>
+            </button>
+          `;
+        }
+        return `<div class="tf-cell tf-empty opacity-40"></div>`;
+      }).join('');
+
+      const guideMsg = hiddenCount === partA
+        ? `ぴったり ${partA}こ かくせたね！ のこりは いくつかな？`
+        : `ブロックを タップして、${partA}こ かくしてみよう！（いま ${hiddenCount}こ）`;
+
+      const leftVisualHtml = `
+        <div class="w-full max-w-md">
+          <div class="text-center mb-2.5">
+            <span class="inline-block px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-extrabold ${
+              hiddenCount === partA ? 'bg-emerald-600 text-white animate-pop' : 'bg-emerald-100 text-emerald-900'
+            }">
+              ${guideMsg}
+            </span>
+          </div>
+          <div class="p-3 sm:p-4 rounded-3xl border-4 border-emerald-200 bg-emerald-50/40">
+            <div class="grid grid-cols-5 gap-2 sm:gap-2.5">
+              ${cells}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const rightFormulaHtml = `
+        <div class="text-center py-2">
+          <p class="text-xs sm:text-sm font-extrabold text-emerald-700 mb-1">いくつと いくつ？</p>
+          <div class="text-3xl sm:text-4xl font-extrabold text-slate-800 flex items-center justify-center gap-2 flex-wrap">
+            <span class="text-emerald-600 text-4xl sm:text-5xl">${total}</span>
+            <span>は</span>
+            <span class="text-orange-600 text-4xl sm:text-5xl">${partA}</span>
+            <span>と</span>
+            ${renderAnswerBox('emerald')}
+          </div>
+        </div>
+      `;
+
+      return { leftVisualHtml, rightFormulaHtml };
+    }
+
+    // ------------------------------------------
+    // ステップ3：「あわせて10」
+    // ------------------------------------------
+    function buildStep3Parts() {
+      const { a } = state.problem;
+      const totalFilled = a + state.s3AddedCount;
+      const isTen = totalFilled === 10;
+
+      const cells = Array.from({ length: 10 }, (_, i) => {
+        if (i < a) {
+          return `
+            <div class="tf-cell bg-white border-2 border-sky-200 p-1.5">
+              <div class="w-full h-full rounded-xl block-blue"></div>
+            </div>
+          `;
+        } else if (i < totalFilled) {
+          return `
+            <button onclick="tapStep3EmptyCell(${i})"
+              class="tf-cell bg-white border-2 border-orange-300 p-1.5 cursor-pointer active:scale-90 transition">
+              <div class="w-full h-full rounded-xl block-orange animate-pop"></div>
+            </button>
+          `;
+        } else {
+          return `
+            <button onclick="tapStep3EmptyCell(${i})"
+              class="tf-cell tf-empty-highlight cursor-pointer hover:bg-amber-100 active:scale-90 transition">
+              <span class="text-amber-500 font-extrabold text-lg">＋</span>
+            </button>
+          `;
+        }
+      }).join('');
+
+      const leftVisualHtml = `
+        <div class="w-full max-w-md">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-extrabold text-xs sm:text-sm">
+              れんぞく せいかい：${state.s3Combo}
+            </span>
+            <button onclick="toggleStep3HideFrame()"
+              class="min-h-[44px] px-3 rounded-2xl border-2 text-xs font-extrabold transition ${
+                state.s3HideFrame
+                  ? 'bg-amber-500 border-amber-600 text-white'
+                  : 'bg-slate-100 border-slate-300 text-slate-700'
+              }">
+              ${state.s3HideFrame ? '👁 枠を みる' : '🙈 枠を かくす'}
+            </button>
+          </div>
+
+          ${!state.s3HideFrame ? `
+            <div class="p-3 sm:p-4 rounded-3xl border-4 border-slate-200 bg-slate-50 transition-all ${isTen ? 'ten-complete' : ''}">
+              <div class="grid grid-cols-5 gap-2 sm:gap-2.5">
+                ${cells}
+              </div>
+            </div>
+            <p class="text-center text-xs sm:text-sm font-extrabold text-amber-800 mt-2.5">
+              あいている「＋」の マスを タップして 10に しよう！
+            </p>
+          ` : `
+            <div class="p-8 rounded-3xl border-3 border-dashed border-amber-300 bg-amber-50/60 text-center">
+              <p class="text-amber-900 font-extrabold text-base sm:text-lg">チャレンジモード中！</p>
+              <p class="text-xs sm:text-sm text-slate-600 font-bold mt-1">あたまの なかで 10の ペアを おもいうかべてね</p>
+            </div>
+          `}
+        </div>
+      `;
+
+      const rightFormulaHtml = `
+        <div class="text-center py-2">
+          <p class="text-xs sm:text-sm font-extrabold text-amber-700 mb-1">あと いくつで 10？</p>
+          <div class="text-3xl sm:text-4xl font-extrabold text-slate-800 flex items-center justify-center gap-2 flex-wrap">
+            <span class="text-sky-600 text-4xl sm:text-5xl">${a}</span>
+            <span>と</span>
+            ${renderAnswerBox('amber')}
+            <span>で</span>
+            <span class="text-amber-500 text-4xl sm:text-5xl">10</span>
+          </div>
+        </div>
+      `;
+
+      return { leftVisualHtml, rightFormulaHtml };
+    }
+
+    // ------------------------------------------
+    // ステップ4：「10といくつ」
+    // ------------------------------------------
+    function buildStep4Parts() {
+      const { b } = state.problem;
+
+      const tenCells = Array.from({ length: 10 }, () => `
+        <div class="tf-cell bg-white border border-amber-200 p-1">
+          <div class="w-full h-full rounded-lg block-blue"></div>
+        </div>
+      `).join('');
+
+      const onesCells = Array.from({ length: 10 }, (_, i) => {
+        if (i < b) {
+          return `
+            <div class="tf-cell bg-white border border-purple-200 p-1">
+              <div class="w-full h-full rounded-lg block-purple"></div>
+            </div>
+          `;
+        }
+        return `<div class="tf-cell tf-empty"></div>`;
+      }).join('');
+
+      const leftVisualHtml = `
+        <div class="w-full max-w-lg space-y-3">
+          <div class="p-3 rounded-3xl border-4 ten-complete relative">
+            <span class="absolute -top-3.5 left-4 px-3 py-0.5 rounded-full bg-amber-500 text-white text-xs sm:text-sm font-extrabold shadow">
+              10 の まとまり
+            </span>
+            <div class="grid grid-cols-5 gap-1.5 sm:gap-2 mt-1">
+              ${tenCells}
+            </div>
+          </div>
+
+          <div class="p-3 rounded-3xl border-3 border-purple-200 bg-purple-50/40 relative">
+            <span class="absolute -top-3.5 left-4 px-3 py-0.5 rounded-full bg-purple-600 text-white text-xs sm:text-sm font-extrabold shadow">
+              バラが ${b} こ
+            </span>
+            <div class="grid grid-cols-5 gap-1.5 sm:gap-2 mt-1">
+              ${onesCells}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const rightFormulaHtml = `
+        <div class="text-center py-2">
+          <p class="text-xs sm:text-sm font-extrabold text-purple-700 mb-1">10 と いくつで いくつ？</p>
+          <div class="text-3xl sm:text-4xl font-extrabold text-slate-800 flex items-center justify-center gap-2 flex-wrap">
+            <span class="text-sky-600 text-4xl sm:text-5xl">10</span>
+            <span>と</span>
+            <span class="text-purple-600 text-4xl sm:text-5xl">${b}</span>
+            <span>で</span>
+            ${renderAnswerBox('purple')}
+          </div>
+        </div>
+      `;
+
+      return { leftVisualHtml, rightFormulaHtml };
+    }
+
+    // ------------------------------------------
+    // ステップ5：「おひっこしで繰り上がり」
+    // ------------------------------------------
+    function buildStep5Parts() {
+      const { a, b, need, remain } = state.problem;
+      const moved = state.s5MovedCount;
+      const isTenReady = moved === need;
+      const currentRemain = b - moved;
+
+      // 上のテンフレーム（a個の青 ＋ moved個のオレンジ）
+      const topCells = Array.from({ length: 10 }, (_, i) => {
+        if (i < a) {
+          return `
+            <div class="tf-cell bg-white border border-sky-200 p-1">
+              <div class="w-full h-full rounded-lg block-blue"></div>
+            </div>
+          `;
+        } else if (i < a + moved) {
+          return `
+            <div class="tf-cell bg-white border border-amber-300 p-1">
+              <div class="w-full h-full rounded-lg block-orange animate-pop"></div>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="tf-cell tf-empty-highlight">
+              <span class="text-amber-500 text-xs font-extrabold">あき</span>
+            </div>
+          `;
+        }
+      }).join('');
+
+      // 下のテンフレーム（残りのオレンジ：タップで上へおひっこし）
+      const bottomCells = Array.from({ length: 10 }, (_, i) => {
+        if (i < currentRemain) {
+          if (!isTenReady) {
+            return `
+              <button onclick="moveBlockStep5()"
+                class="tf-cell bg-white border-2 border-orange-400 p-1 cursor-pointer active:scale-90 transition ring-2 ring-orange-200">
+                <div class="w-full h-full rounded-lg block-orange flex items-center justify-center text-white font-extrabold text-base">
+                  ⬆
+                </div>
+              </button>
+            `;
+          } else {
+            return `
+              <div class="tf-cell bg-white border border-orange-200 p-1">
+                <div class="w-full h-full rounded-lg block-orange"></div>
+              </div>
+            `;
+          }
+        }
+        return `<div class="tf-cell tf-empty"></div>`;
+      }).join('');
+
+      const leftVisualHtml = `
+        <div class="w-full max-w-lg space-y-2.5">
+          <!-- ガイドバッジ -->
+          <div class="text-center">
+            ${!isTenReady ? `
+              <span class="inline-block px-3.5 py-1.5 rounded-full bg-orange-100 text-orange-900 font-extrabold text-xs sm:text-sm animate-pulse">
+                したの ブロックを タップして、うえへ おひっこし しよう！
+              </span>
+            ` : `
+              <span class="inline-block px-3.5 py-1.5 rounded-full bg-amber-400 text-white font-extrabold text-xs sm:text-sm shadow animate-pop">
+                10が できたよ！ 10 と ${remain} で いくつかな？
+              </span>
+            `}
+          </div>
+
+          <!-- 上の枠 -->
+          <div class="p-2.5 sm:p-3 rounded-3xl border-4 transition-all relative ${isTenReady ? 'ten-complete' : 'border-sky-200 bg-sky-50/40'}">
+            ${isTenReady ? '<span class="absolute -top-3 right-3 px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-xs font-extrabold shadow">10 まんたん！</span>' : ''}
+            <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
+              ${topCells}
+            </div>
+          </div>
+
+          <!-- 下の枠 -->
+          <div class="p-2.5 sm:p-3 rounded-3xl border-3 border-orange-200 bg-orange-50/40 relative">
+            <span class="absolute -top-3 right-3 px-2.5 py-0.5 rounded-full bg-orange-600 text-white text-xs font-extrabold">
+              のこり ${currentRemain} こ
+            </span>
+            <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
+              ${bottomCells}
+            </div>
+          </div>
+        </div>
+      `;
+
+      // さくらんぼ図（連動表示）
+      const sakuranboHtml = state.s5ShowSakuranbo ? `
+        <div class="mt-2 flex justify-center">
+          <div class="inline-flex flex-col items-center bg-rose-50 border-2 border-rose-200 rounded-2xl px-4 py-1.5">
+            <div class="flex items-start gap-4 text-xl sm:text-2xl font-extrabold text-slate-800">
+              <div class="text-sky-600">${a}</div>
+              <div class="text-slate-400">＋</div>
+              <div class="flex flex-col items-center">
+                <div class="text-orange-600">${b}</div>
+                <svg width="64" height="18" viewBox="0 0 64 18" class="-my-0.5">
+                  <line x1="32" y1="2" x2="14" y2="16" stroke="#E11D48" stroke-width="2.5" stroke-linecap="round"/>
+                  <line x1="32" y1="2" x2="50" y2="16" stroke="#E11D48" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+                <div class="flex items-center gap-2.5">
+                  <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center text-base ${
+                    moved > 0 ? 'bg-amber-100 border-amber-500 text-amber-800' : 'bg-white border-dashed border-rose-300 text-rose-300'
+                  }">
+                    ${moved > 0 ? moved : '?'}
+                  </span>
+                  <span class="w-8 h-8 rounded-full border-2 flex items-center justify-center text-base ${
+                    isTenReady ? 'bg-orange-100 border-orange-500 text-orange-800' : 'bg-white border-dashed border-rose-300 text-rose-300'
+                  }">
+                    ${isTenReady ? remain : '?'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ` : '';
+
+      const rightFormulaHtml = `
+        <div>
+          <!-- 大きなさくらんぼトグルスイッチ -->
+          <div class="flex justify-end mb-1">
+            <button onclick="toggleStep5Sakuranbo()"
+              class="min-h-[48px] px-3.5 rounded-2xl border-2 font-extrabold text-xs sm:text-sm flex items-center gap-2 transition ${
+                state.s5ShowSakuranbo
+                  ? 'bg-rose-500 border-rose-600 text-white shadow-[0_3px_0_#BE123C]'
+                  : 'bg-rose-50 border-rose-300 text-rose-800 hover:bg-rose-100'
+              }">
+              <span class="w-4 h-4 rounded-full ${state.s5ShowSakuranbo ? 'bg-white' : 'bg-rose-400'}"></span>
+              <span>さくらんぼ図を みる</span>
+            </button>
+          </div>
+
+          <div class="text-center py-1">
+            <div class="text-4xl sm:text-5xl font-extrabold text-slate-800 tracking-wider flex items-center justify-center gap-2">
+              <span class="text-sky-600">${a}</span>
+              <span class="text-slate-400">＋</span>
+              <span class="text-orange-600">${b}</span>
+              <span class="text-slate-400">＝</span>
+              ${renderAnswerBox('rose')}
+            </div>
+          </div>
+
+          ${sakuranboHtml}
+        </div>
+      `;
+
+      return { leftVisualHtml, rightFormulaHtml };
+    }
+
+    // ------------------------------------------
+    // 共通パーツ：答え表示ボックス & 専用数字入力パネル（0〜9・けす・決定）
+    // ------------------------------------------
+    function renderAnswerBox(color) {
+      const borderMap = {
+        sky: 'border-sky-400 bg-sky-50 text-sky-700',
+        emerald: 'border-emerald-400 bg-emerald-50 text-emerald-700',
+        amber: 'border-amber-400 bg-amber-50 text-amber-700',
+        purple: 'border-purple-400 bg-purple-50 text-purple-700',
+        rose: 'border-rose-400 bg-rose-50 text-rose-700'
+      };
+      const hasVal = state.inputBuffer !== '';
+      return `
+        <span class="inline-flex items-center justify-center min-w-[72px] h-[60px] px-3 rounded-2xl border-3 ${
+          hasVal ? 'border-solid bg-white text-slate-900 shadow-inner' : 'border-dashed ' + borderMap[color]
+        } text-4xl sm:text-5xl font-extrabold">
+          ${hasVal ? state.inputBuffer : '?'}
+        </span>
+      `;
+    }
+
+    function renderDedicatedKeypad() {
+      // 1〜9 ＋ けす・0・けってい（すべてのキーを最小56px〜64px以上＆gap:12px確保）
+      const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+      const numButtons = digits.map(d => `
+        <button onclick="pressKeypad(${d})"
+          class="btn-3d min-h-[58px] sm:min-h-[64px] rounded-2xl bg-slate-50 hover:bg-amber-50 border-2 border-slate-300 hover:border-amber-400 text-slate-800 font-extrabold text-2xl sm:text-3xl shadow-[0_4px_0_#CBD5E1]">
+          ${d}
+        </button>
+      `).join('');
+
+      return `
+        <div class="grid grid-cols-3 gap-3 max-w-sm mx-auto">
+          ${numButtons}
+          <!-- けすボタン -->
+          <button onclick="clearKeypad()"
+            class="btn-3d min-h-[58px] sm:min-h-[64px] rounded-2xl bg-slate-200 hover:bg-slate-300 border-2 border-slate-300 text-slate-700 font-extrabold text-base sm:text-lg shadow-[0_4px_0_#94A3B8]">
+            けす
+          </button>
+          <!-- 0ボタン -->
+          <button onclick="pressKeypad(0)"
+            class="btn-3d min-h-[58px] sm:min-h-[64px] rounded-2xl bg-slate-50 hover:bg-amber-50 border-2 border-slate-300 hover:border-amber-400 text-slate-800 font-extrabold text-2xl sm:text-3xl shadow-[0_4px_0_#CBD5E1]">
+            0
+          </button>
+          <!-- けってい（答え合わせ）ボタン -->
+          <button onclick="checkKeypadAnswer()"
+            class="btn-3d min-h-[58px] sm:min-h-[64px] rounded-2xl bg-amber-400 hover:bg-amber-500 border-2 border-amber-500 text-white font-extrabold text-lg sm:text-xl shadow-[0_4px_0_#D97706]">
+            けってい
+          </button>
+        </div>
+      `;
+    }
+
+    // 初期描画
+    window.onload = () => {
+      render();
+    };
+  </script>
+</body>
+</html>
